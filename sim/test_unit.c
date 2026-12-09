@@ -9,6 +9,7 @@
 #include "mb_selftest.h"
 #include "mb_version.h"
 #include "mb_version_gen.h"
+#include "mb_voice.h"
 
 uint8_t mb_test_via_read_value(int ch, uint8_t off);
 
@@ -19,7 +20,11 @@ uint8_t  g_ay_val;
 
 void    mb_bus_irq(bool a)            { g_irq = a; }
 uint8_t mb_bus_get_wdata(void)        { return g_wdata; }
-void    mb_audio_post(uint32_t c)     { g_ay_op = (c >> 16) & 3; g_ay_ch = (c >> 8) & 1; g_ay_val = c & 0xFF; }
+void  (*g_ay_observer)(uint32_t c);
+void    mb_audio_post(uint32_t c) {
+    g_ay_op = (c >> 16) & 3; g_ay_ch = (c >> 8) & 1; g_ay_val = c & 0xFF;
+    if (g_ay_observer) g_ay_observer(c);
+}
 
 uint32_t g_phi2 = 0;
 uint32_t mb_phi2_ticks(void)          { return g_phi2; }
@@ -583,6 +588,9 @@ void test_version(void) {
         }
         CHECK(nonzero, "info: no staged byte is ever 0 (0 is a missed read)");
     }
+    wr(1, 0x0A, 3);
+    wr(0, 0x0A, 0);
+    CHECK(rd(0, 0x0A) == MB_INFO_NONE, "info: no voice page without timbre packs");
     wr(1, 0x0A, MB_INFO_PAGE_VERSION);
 }
 
@@ -1194,6 +1202,50 @@ void test_table(void) {
     version_through_table();
 }
 
+static uint8_t knock_latched;
+static int knock_switched;
+
+static void knock_core1(uint32_t c) {
+    int op = (c >> 16) & 3, ch = (c >> 8) & 1;
+    uint8_t v = c & 0xFF;
+    if (ch) return;
+    if (op == AY_OP_REG) knock_latched = v;
+    if (op == AY_OP_DATA) {
+        int r = mb_voice_note(knock_latched, v);
+        if (r >= 0) knock_switched = r;
+    }
+}
+
+static void disk_ay_write(uint8_t r, uint8_t d) {
+    wr(0, 0x01, r); wr(0, 0x00, 7); wr(0, 0x00, 4);
+    wr(0, 0x01, d); wr(0, 0x00, 6); wr(0, 0x00, 4);
+}
+
+static void disk_switch(uint8_t v) {
+    wr(0, 0x03, 255); wr(0, 0x02, 7);
+    disk_ay_write(14, 77); disk_ay_write(15, 66); disk_ay_write(14, 86);
+    disk_ay_write(15, v); disk_ay_write(15, (uint8_t)(255 - v));
+}
+
+void test_voice_knock(void) {
+    static const char names[2][MB_VOICE_NAME_LEN + 1] = { "MOCKINGBOARD C", "YM2612" };
+    mb_via_reset(true);
+    mb_voice_init(2, 0, names);
+    g_ay_observer = knock_core1;
+    knock_switched = -1;
+    disk_switch(1);
+    CHECK(knock_switched == 1, "voice knock: the version disk's POKEs decode as a switch to voice 1");
+    mb_voice_set_active(1);
+    knock_switched = -1;
+    disk_switch(0);
+    CHECK(knock_switched == 0, "voice knock: and back to voice 0");
+    knock_switched = -1;
+    disk_ay_write(14, 77); disk_ay_write(15, 66); disk_ay_write(7, 0x3F); disk_ay_write(14, 86);
+    disk_ay_write(15, 0); disk_ay_write(15, 255);
+    CHECK(knock_switched == -1, "voice knock: a music write in the middle cancels it");
+    g_ay_observer = 0;
+}
+
 /* Areas share the modeled VIA state. Each resets what it depends on or relies on the area before it. */
 
 int g_tests, g_fails, g_xfails;
@@ -1214,6 +1266,7 @@ int main(void) {
     test_via_spec();
     test_ay_spec();
     test_table();
+    test_voice_knock();
 
     printf("\n%d/%d checks passed, %d known discrepancies (XFAIL)%s\n",
            g_tests - g_fails - g_xfails, g_tests, g_xfails, g_fails ? "  <-- FAILURES" : "  (all pass)");

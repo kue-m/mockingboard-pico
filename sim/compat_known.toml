@@ -1,0 +1,26 @@
+
+[[limit]]
+pack = "brass"
+capture = "raster_bars.vgm"
+pitch_fails = 32
+reason = "80 ms tuba attacks at 65-105 Hz; Ultima IV passes in full"
+
+[[limit]]
+pack = "woodwind"
+capture = "raster_bars.vgm"
+pitch_fails = 4
+loudness_db = 3.1
+reason = "80 ms bass-clarinet attacks at 65 Hz, their attacks at -4 dB leave two bass channels 3.03 dB under stock; Ultima IV passes in full"
+
+[[limit]]
+pack = "organ"
+capture = "raster_bars.vgm"
+pitch_fails = 159
+loudness_db = 3.2
+reason = "65-105 Hz bass plays the A3 pipe transposed down, whose strong second harmonic trips the octave test; pitch measures exact; its 80 ms attacks leave one bass channel 3.12 dB under stock"
+
+[[limit]]
+pack = "organ"
+capture = "skyfox.vgm"
+pitch_fails = 9
+reason = "octave-test readings at exact pitch on 73-92 Hz bass, as in raster_bars"

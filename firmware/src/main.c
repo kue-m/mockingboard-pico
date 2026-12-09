@@ -15,6 +15,8 @@
 static volatile bool g_bus_ready;
 #endif
 
+static uint32_t phi2_now(void) { return mb_phi2_ticks(); }
+
 static void core1_main(void) {
 #ifdef MB_PHI2_SELFTEST
     while (!g_bus_ready) tight_loop_contents();
@@ -24,6 +26,7 @@ static void core1_main(void) {
 #endif
 
     audioInit(1020484, 50000);   // AY clock = Apple II CPU 1.0205 MHz (14318180*65/912)
+    audio_set_clock(phi2_now);
 
 #ifdef MB_PHI2_SELFTEST
     audioSelfTestPhi2(phi2_ok);

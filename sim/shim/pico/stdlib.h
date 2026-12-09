@@ -14,4 +14,6 @@ typedef unsigned int uint;
 static inline void gpio_set_function(unsigned pin, int fn) { (void)pin; (void)fn; }
 static inline void busy_wait_us(uint64_t us) { (void)us; }
 uint32_t time_us_32(void);
+extern void (*g_tight_loop_hook)(void);
+static inline void tight_loop_contents(void) { g_tight_loop_hook(); }
 #endif

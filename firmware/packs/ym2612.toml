@@ -1,0 +1,33 @@
+
+ladder_unit = 11
+lpf_hz = 9000
+
+[voices]
+ay0_a = "brass"
+ay0_b = "brass"
+ay0_c = "bass"
+ay1_a = "brass"
+ay1_b = "brass"
+ay1_c = "bass"
+
+[patch.brass]
+algorithm = 4
+feedback = 4
+brightness = 0.5
+op = [
+    { mul = 1, tl = 30 },
+    { mul = 1, tl = 0 },
+    { mul = 1, tl = 36 },
+    { mul = 1, tl = 6 },
+]
+
+[patch.bass]
+algorithm = 0
+feedback = 5
+brightness = 0.3
+op = [
+    { mul = 1, tl = 40 },
+    { mul = 2, tl = 34 },
+    { mul = 1, tl = 30 },
+    { mul = 1, tl = 0 },
+]

@@ -1,0 +1,15 @@
+
+ladder_unit = 0
+lpf_hz = 0
+
+[voices]
+ay0_a = "organ"
+ay0_b = "organ"
+ay0_c = "organ"
+ay1_a = "organ"
+ay1_b = "organ"
+ay1_c = "organ"
+
+[patch.organ]
+type = "sample"
+zones = ["samples/organ_a3.wav", "samples/organ_ds4.wav", "samples/organ_a4.wav", "samples/organ_ds5.wav"]

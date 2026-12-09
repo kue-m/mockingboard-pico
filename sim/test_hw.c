@@ -266,7 +266,7 @@ static void step_queue_full(int pass) {
     if (pass == 0) {
         mb_audio_post(ay_cmd(AY_OP_RESET, 0, 0));
         mb_audio_post(ay_cmd(AY_OP_RESET, 1, 0));
-        for (int i = 0; i < 509; i++) mb_audio_post(ay_cmd(AY_OP_REG, 0, 0));
+        for (int i = 0; i < 4096; i++) mb_audio_post(ay_cmd(AY_OP_REG, 0, 0));
         tone_on(0);
         return;
     }
@@ -324,7 +324,7 @@ void test_audio(void) {
     CHECK(g_span.r_max > g_span.r_min && g_span.l_max == 0, "PSG1 (VIA2) plays on the right channel only, after a PSG0 reset");
 
     run_loop(step_queue_full);
-    CHECK(g_span.l_max == 0, "a full command queue drops new commands instead of overwriting queued ones");
+    CHECK(g_span.l_max == 0 && mb_audio_dropped() > 0, "a full command queue drops (and counts) new commands instead of overwriting queued ones");
 
     run_loop(step_bias);
     CHECK(g_first[0] == 2 && g_first[1] == PWM_MAX / 2 + 1, "a live speech channel slews its mid-rail bias up 2 steps per sample to 512");
@@ -332,6 +332,158 @@ void test_audio(void) {
     CHECK(g_span.l_max == PWM_MAX, "an over-range speech sample clamps to the PWM maximum");
     CHECK(g_first[2] == 0, "an under-range sample clamps to 0");
     CHECK(g_first[3] == 0, "an idle speech channel slews its bias back down to 0");
+}
+
+#define NOMINAL 5225                  /* PHI2 cycles per 256-sample buffer, 1020484 * 256 / 50000 = 5224.9 */
+static uint32_t g_now;
+static uint32_t clock_now(void) { return g_now; }
+static int      g_step_cycles = NOMINAL;
+static int      g_edge;
+
+static void stamped(int ch, uint8_t r, uint8_t v, uint32_t at) {
+    mb_audio_post(ay_cmd_at(AY_OP_REG, ch, r, at));
+    mb_audio_post(ay_cmd_at(AY_OP_DATA, ch, v, at));
+}
+static int rise(const uint32_t *b) {
+    for (int i = 0; i < SAMP_BUF; i++) if ((b[i] & 0xFFFF) > 0) return i;
+    return -1;
+}
+static uint32_t next_at(int i) {
+    uint32_t end = g_now + (uint32_t)g_step_cycles - 64;
+    return end - (uint32_t)g_step_cycles + (uint32_t)(g_step_cycles * i / SAMP_BUF);
+}
+
+static int g_plan;
+static int g_settle = 8;
+static int g_offset;
+static void step_timed(int pass) {
+    if (pass == 0) {
+        mb_audio_post(ay_cmd(AY_OP_RESET, 0, 0));
+        mb_audio_post(ay_cmd(AY_OP_RESET, 1, 0));
+        ay(0, 7, 0x3F);
+        ay(0, 8, 0);
+    }
+    if (pass < g_settle) { g_now += (uint32_t)g_step_cycles; refill(0); return; }
+    if (pass == g_settle) {
+        uint32_t at = g_offset >= 0 ? next_at(g_offset) : next_at(0) - (uint32_t)(-g_offset);
+        if (g_plan == 1) g_now += 4 * NOMINAL;
+        stamped(0, 8, 15, at);
+        g_now += (uint32_t)g_step_cycles;
+        refill(0);
+        return;
+    }
+    g_edge = rise(buf(0));
+    longjmp(g_exit, 1);
+}
+
+static int timed_edge(uint32_t start, int step_cycles, int plan, int offset, int settle) {
+    g_now = start;
+    g_step_cycles = step_cycles;
+    g_plan = plan;
+    g_offset = offset;
+    g_settle = settle;
+    audio_set_clock(plan == 2 ? 0 : clock_now);
+    run_loop(step_timed);
+    return g_edge;
+}
+
+void test_timed_writes(void) {
+    int e = timed_edge(1000, NOMINAL, 0, 128, 8);
+    printf("    a write stamped at sample 128 lands at sample %d\n", e);
+    CHECK(e >= 127 && e <= 129, "a stamped write lands at the sample of its bus cycle, not the buffer start");
+    int ok = 1;
+    for (int k = 0; k < SAMP_BUF; k += 37) {
+        int got = timed_edge(1000, NOMINAL, 0, k, 8);
+        if (got < k - 1 || got > k + 1) { ok = 0; printf("    sample %d landed at %d\n", k, got); }
+    }
+    CHECK(ok, "writes land within one sample of their time across the whole buffer");
+    CHECK(timed_edge(1000, NOMINAL, 0, -500, 8) == 0, "a write stamped before its window (late) lands at sample 0");
+    CHECK(timed_edge(1000, NOMINAL, 1, 200, 8) == 0, "after the clock jumps, writes land at the buffer start");
+    e = timed_edge(0x4000u - 3 * NOMINAL, NOMINAL, 0, 100, 8);
+    CHECK(e >= 99 && e <= 101, "stamps keep their place across the 14-bit stamp wrap");
+    e = timed_edge(0xFFFFFFFFu - 3 * NOMINAL, NOMINAL, 0, 100, 8);
+    CHECK(e >= 99 && e <= 101, "and across the 32-bit PHI2 counter wrap");
+    e = timed_edge(1000, NOMINAL + NOMINAL / 100, 0, 128, 60);
+    printf("    with the Apple clock 1%% fast, a write stamped at sample 128 lands at sample %d\n", e);
+    CHECK(e >= 126 && e <= 130, "the window follows an Apple clock that drifts from the sample clock");
+    CHECK(timed_edge(1000, NOMINAL, 2, 128, 8) == 0, "with no clock, writes land at the buffer start as before");
+}
+
+static uint32_t g_out[SAMP_BUF];
+static int toggles(const uint32_t *b, int from, int to) {
+    int n = 0;
+    for (int i = from + 1; i < to; i++) {
+        int d = (int)(b[i] & 0xFFFF) - (int)(b[i - 1] & 0xFFFF);
+        if (d > 8 || d < -8) n++;
+    }
+    return n;
+}
+static void step_hybrid(int pass) {
+    if (pass == 0) {
+        mb_audio_post(ay_cmd(AY_OP_RESET, 0, 0));
+        mb_audio_post(ay_cmd(AY_OP_RESET, 1, 0));
+        switch (g_plan) {
+        case 1: ay(0, 0, 0xFD); ay(0, 1, 0x00); ay(0, 7, 0x3E); ay(0, 8, 15); break;
+        case 2: ay(0, 0, 0x10); ay(0, 1, 0x00); ay(0, 7, 0x3E); ay(0, 8, 0); break;
+        case 3: ay(0, 11, 0x01); ay(0, 12, 0x00); ay(0, 13, 0x0E); ay(0, 7, 0x3F); ay(0, 8, 0); break;
+        default: ay(0, 7, 0x3F); ay(0, 8, 0); break;
+        }
+    }
+    if (pass < 8) { g_now += NOMINAL; refill(0); return; }
+    if (pass == 8) {
+        switch (g_plan) {
+        case 1: stamped(0, 0, 0x08, next_at(100)); stamped(0, 1, 0x01, next_at(140)); break;
+        case 2: stamped(0, 8, 15, next_at(128)); break;
+        case 3: stamped(0, 8, 0x10, next_at(128)); break;
+        case 4: stamped(0, 8, 15, next_at(50)); stamped(0, 7, 0x3E, next_at(100)); stamped(0, 8, 0, next_at(150)); break;
+        case 5: for (int i = 0; i < 600; i++) stamped(0, 8, (uint8_t)((i * SAMP_BUF / 600) & 1 ? 15 : 0), next_at(i * SAMP_BUF / 600)); break;
+        case 6: stamped(0, 8, 9, next_at(100)); stamped(0, 8, 15, next_at(50)); break;
+        }
+        g_now += NOMINAL;
+        refill(0);
+        return;
+    }
+    memcpy(g_out, buf(0), sizeof g_out);
+    longjmp(g_exit, 1);
+}
+static void hybrid(int plan) {
+    g_now = 1000;
+    g_step_cycles = NOMINAL;
+    g_plan = plan;
+    audio_set_clock(clock_now);
+    run_loop(step_hybrid);
+    audio_set_clock(0);
+}
+static int level_steps(int *at, int max) {
+    int n = 0;
+    for (int i = 1; i < SAMP_BUF && n < max; i++)
+        if ((g_out[i] & 0xFFFF) != (g_out[i - 1] & 0xFFFF)) at[n++] = i;
+    return n;
+}
+
+void test_digi_exception(void) {
+    hybrid(1);
+    int n = toggles(g_out, 102, 138);
+    printf("    tone period 0x0FD -> 0x108, halves 40 samples apart: %d fast toggles between them\n", n);
+    CHECK(n <= 2, "a music write lands at its buffer's start, so a period's halves land together");
+    hybrid(2);
+    CHECK(rise(g_out) >= 0 && rise(g_out) <= 8, "a volume write to a sounding tone channel lands at the buffer start");
+    hybrid(3);
+    CHECK(rise(g_out) >= 0 && rise(g_out) <= 8, "an envelope-mode volume write is music, not a digi");
+    hybrid(4);
+    int quiet = 1;
+    for (int i = 200; i < SAMP_BUF; i++) if (g_out[i] & 0xFFFF) quiet = 0;
+    CHECK((g_out[75] & 0xFFFF) > 0 && rise(g_out) >= 49 && rise(g_out) <= 51 && quiet,
+          "a digi's end lands in order: its mixer change and last volume write follow the digi writes");
+    hybrid(5);
+    int at[300];
+    n = level_steps(at, 300);
+    printf("    600 digi writes in one buffer: %d level steps\n", n);
+    CHECK(n >= 200 && at[n - 1] <= 512 * SAMP_BUF / 600 + 1,
+          "a full digi list keeps its writes timed and leaves the rest queued for the next buffer");
+    hybrid(6);
+    n = level_steps(at, 4);
+    CHECK(n == 1 && at[0] >= 99 && at[0] <= 101, "a digi write stamped before the one ahead of it lands with it, in order");
 }
 
 #ifndef MB_HAVE_PIOASM
@@ -618,11 +770,15 @@ int g_tests, g_fails, g_xfails;
 
 void test_bus(void);
 void test_audio(void);
+void test_timed_writes(void);
+void test_digi_exception(void);
 void test_pio(void);
 
 int main(void) {
     test_bus();
     test_audio();
+    test_timed_writes();
+    test_digi_exception();
     test_pio();
     printf("\n%d/%d checks passed, %d known discrepancies (XFAIL)%s\n",
            g_tests - g_fails - g_xfails, g_tests, g_xfails, g_fails ? "  <-- FAILURES" : "  (all pass)");

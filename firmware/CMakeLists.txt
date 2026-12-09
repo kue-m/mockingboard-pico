@@ -99,6 +99,40 @@ if(SPEECH_SWAP_CH)
     target_compile_definitions(mockingboard_pico PRIVATE SPEECH_SWAP_CH=1)
 endif()
 
+set(MB_REVOICE_PACK "" CACHE STRING "Voices, ;-separated: MB and/or pack names from firmware/packs (empty = stock AY sound)")
+string(TOLOWER "${MB_REVOICE_PACK}" MB_VOICES)
+if(MB_VOICES AND NOT MB_VOICES STREQUAL "mb")
+    set(MB_REVOICE_PACK_SRC "")
+    set(MB_REVOICE_PACK_DEPS "")
+    foreach(voice IN LISTS MB_VOICES)
+        if(voice STREQUAL "mb")
+            list(APPEND MB_REVOICE_PACK_SRC MB)
+            continue()
+        endif()
+        set(src ${CMAKE_CURRENT_LIST_DIR}/packs/${voice}.toml)
+        if(NOT EXISTS ${src})
+            message(FATAL_ERROR "No timbre pack ${src}")
+        endif()
+        list(APPEND MB_REVOICE_PACK_SRC ${src})
+        list(APPEND MB_REVOICE_PACK_DEPS ${src})
+    endforeach()
+    find_package(Python3 3.11 REQUIRED COMPONENTS Interpreter)
+    set(MB_REVOICE_PACK_GEN ${CMAKE_CURRENT_BINARY_DIR}/mb_revoice_pack_gen.h)
+    add_custom_command(
+        OUTPUT ${MB_REVOICE_PACK_GEN}
+        COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_LIST_DIR}/cmake/mb_revoice_pack.py
+            ${MB_REVOICE_PACK_SRC} ${MB_REVOICE_PACK_GEN}
+        DEPENDS ${MB_REVOICE_PACK_DEPS} ${CMAKE_CURRENT_LIST_DIR}/cmake/mb_revoice_pack.py
+        COMMENT "Generating timbre pack ${MB_REVOICE_PACK}"
+        VERBATIM
+    )
+    add_custom_target(mb_revoice_pack_tgt DEPENDS ${MB_REVOICE_PACK_GEN})
+    add_dependencies(mockingboard_pico mb_revoice_pack_tgt)
+    target_sources(mockingboard_pico PRIVATE src/mb_revoice.c src/mb_voice.c src/mb_voice_store.c src/mb_voice_flash.c)
+    target_link_libraries(mockingboard_pico hardware_flash)
+    target_compile_definitions(mockingboard_pico PRIVATE MB_REVOICE=1)
+endif()
+
 # Optional untracked local build extensions (local-post.cmake, absent in the standard tree).
 include(${CMAKE_CURRENT_LIST_DIR}/local-post.cmake OPTIONAL)
 

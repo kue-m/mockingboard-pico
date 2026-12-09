@@ -105,7 +105,7 @@ static void __not_in_flash_func(ay_control)(int ch, uint8_t pb) {
         for (int r = 0; r < 16; r++) ay_shadow[ch][r] = 0;
         ay_read[ch] = 0;
         ay_addr_valid[ch] = 0;                 // reset invalidates the latched address
-        mb_audio_post(ay_cmd(AY_OP_RESET, ch, 0));
+        mb_audio_post(ay_cmd_at(AY_OP_RESET, ch, 0, g_access_cycle));
         return;
     }
     ay_read[ch] = ((pb & 0x03) == 0x01);       // 01 = PSG read
@@ -113,12 +113,12 @@ static void __not_in_flash_func(ay_control)(int ch, uint8_t pb) {
         case 0x03:                             // 11 -> latch register address
             ay_addr[ch] = ora[ch] & 0x0F;
             ay_addr_valid[ch] = 1;
-            mb_audio_post(ay_cmd(AY_OP_REG, ch, ay_addr[ch]));
+            mb_audio_post(ay_cmd_at(AY_OP_REG, ch, ay_addr[ch], g_access_cycle));
             break;
         case 0x02:                             // 10 -> write data
             if (!ay_addr_valid[ch]) break;     // no valid address since reset -> lands nowhere
             ay_shadow[ch][ay_addr[ch]] = ora[ch] & ay_regmsk[ay_addr[ch]];
-            mb_audio_post(ay_cmd(AY_OP_DATA, ch, ora[ch]));
+            mb_audio_post(ay_cmd_at(AY_OP_DATA, ch, ora[ch], g_access_cycle));
             break;
         default:
             break;

@@ -1,4 +1,6 @@
-# Mockingboard Pico
+<p align="center">
+  <img width="480" alt="Mockingboard Pico" src="board/mockingboard-pico-logo.png" />
+</p>
 
 A Mockingboard C-compatible stereo sound card for the Apple II built on a Raspberry Pi
 Pico 2 (RP2350), with both AY music and SSI-263 speech. The Pico 2 snoops the
@@ -8,12 +10,15 @@ AY-3-8913 PSGs, decodes SSI-263 speech, and outputs stereo PWM audio.
 The audio is line-out and most compatible with powered, television, or headphone
 speakers. Unpowered speakers will be quiet.
 
-<img width="480" height="389" alt="Mockingboard Pico (SMD board)" src="board/mockingboard-pico-1.0-smd.jpg" />
+<p align="center">
+  <img width="480" height="389" alt="Mockingboard Pico (SMD board)" src="board/mockingboard-pico-1.0-smd.jpg" />
+</p>
 
 ## Tested Software
 
-The card has been tested on an Apple //e with software that stresses different
-detection and play methods.
+The card has been tested to work with a variety of detection and play methods.
+The Apple II, Apple II+, and Apple IIe are fully supported. Apple IIGS support
+is experimental and finicky.
 
 |Example Programs|Tests|
 |-|-|
@@ -26,6 +31,7 @@ detection and play methods.
 |[Independence](https://github.com/WhitneyDesignLabs/independence)|Polled SSI-263 speech + AY music|
 |[SSI-263 Speech Test (dos33fsprogs)](https://github.com/deater/dos33fsprogs)|SSI-263 speech|
 |[Apple // Bejeweled](https://github.com/jeremysrand/a2bejwld)|SSI-263 speech|
+|Nox Archaist|Digitized speech + AY music|
 |Apple Cider Spider|AY music|
 |Popeye|AY music|
 |Broadsides|AY music|
@@ -39,6 +45,31 @@ These cover both ways a title finds the card (automatic detection and manual
 selection), both audio paths (AY music and SSI-263 speech), and
 interrupt-detection behaviors.
 
+## Voice Packs
+
+Voice packs play the same music with different instruments, allowing you to listen
+to your Apple II play music in different styles. The AY's pitch, volume and envelope
+are re-voiced, while speech is unaffected.
+
+|Pack|Sound|
+|-|-|
+|`MB`|The original Mockingboard C style, and the default|
+|`YM2612`|Sega Genesis-inspired: 4-operator FM brass and bass|
+|`2A03`|NES-inspired: narrow pulses and a triangle wave|
+|`SID`|Commodore 64-inspired: pulses with width sweeps|
+|`SID_SAW`|Commodore 64 + Ultima-inspired: sawtooth on every channel|
+|`brass`, `strings`, `woodwind`, `organ`|One recorded instrument on all six channels|
+
+<img width="560" height="384" alt="Mockingboard Pico Settings" src="board/mockingboard-pico-settings.png" />
+
+`mbpico-settings.po` is used to switch the active voice pack from your Apple II.
+
+|Command|Action|
+|-|-|
+|SELECT|Sets the active voice until the Apple II is turned off|
+|PLAY|Plays a demo track with the selected voice|
+|SAVE TO CARD|Makes the selected voice the new default|
+
 ## Flashing
 
 The latest firmware can be found on the [releases](https://github.com/kue-m/mockingboard-pico/releases) page.
@@ -49,17 +80,17 @@ step is optional if your board is version 1.1 or later).
 1. Connect the Mockingboard Pico to a computer with a Micro USB cable while holding
    the BOOTSEL button.
 2. Release BOOTSEL. A new drive for the RP2350 will appear.
-3. Copy `mockingboard_pico.uf2` onto that drive.
+3. Copy `mockingboard-pico.uf2` onto that drive.
 4. The Mockingboard Pico will reboot into the new firmware automatically.
 
 ## Version
 
 There are two methods of printing the firmware version:
 
-1. Run `mbpico-version-check.po` on your Apple II and type the Mockingboard Pico's
+1. Run `mbpico-settings.po` on your Apple II and type the Mockingboard Pico's
 slot number when prompted.
 2. Connect the Mockingboard Pico to your computer while holding BOOTSEL
-   and run [`picotool info`](https://github.com/raspberrypi/picotool) to read the firmware info.
+and run [`picotool info`](https://github.com/raspberrypi/picotool) to read the firmware info.
 
 Modified or untagged releases report the commit hash after the version number.
 
@@ -75,12 +106,13 @@ docker build -o dist .
 ```
 
 This runs the host tests, builds the firmware, and writes
-`dist/mockingboard_pico.uf2`.
+`dist/mockingboard-pico.uf2`.
 
 ### Local Toolchain
 
-Requires the Pico SDK, `arm-none-eabi-gcc`, and CMake. Point `PICO_SDK_PATH` at
-your SDK checkout, then:
+Requires the Pico SDK, `arm-none-eabi-gcc`, CMake, and Python 3.11 or newer.
+`make prod` only needs Python's standard library, while standalone `make` also
+needs numpy to run host tests. Point `PICO_SDK_PATH` at your SDK checkout, then:
 
 ```
 make prod        # builds release image
@@ -88,8 +120,18 @@ make clean       # remove all build directories and host artifacts
 ```
 
 The build tree lands in `dist/build/prod/` and the flashable image is copied to
-`dist/mockingboard_pico.uf2` (the same path the Docker route produces). `make` with
+`dist/mockingboard-pico.uf2` (the same path the Docker route produces). `make` with
 no target runs the host tests.
+
+### Building Voice Packs
+
+Packs are stored in `firmware/packs/` and are chosen when the firmware is built.
+The release image carries all eight, and other sets are built with:
+```
+make prod PACK=YM2612              # one pack
+make prod PACK="YM2612 2A03"       # multiple packs
+make prod PACK=MB                  # only Mockingboard C
+```
 
 ## Board
 
@@ -97,7 +139,7 @@ The gerbers and schematic are provided in `board/` for custom printing and assem
 
 |Reference|Part|Notes|
 |-|-|-|
-|U1|Raspberry Pi Pico 2|Use headers to raise Pico 2|
+|U1|Raspberry Pi Pico 2|-|
 |J1|PJ-320F audio jack|Use the [3-pin variant](https://a.co/d/068c63gA)|
 |C1-C4|10nF ceramic capacitor|Labeled `103`|
 |C5|100nF ceramic capacitor|Labeled `104`|
@@ -105,6 +147,7 @@ The gerbers and schematic are provided in `board/` for custom printing and assem
 |R1-R4|1kΩ 1/4W resistor|-|
 |R5-R6|100kΩ 1/4W resistor|-|
 |D1-D4|1N4148W diode|-|
+|D5|1N5819 diode|Version 1.1 and later|
 
 ## Theory of Operation
 

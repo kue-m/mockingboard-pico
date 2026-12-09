@@ -1,0 +1,15 @@
+
+ladder_unit = 0
+lpf_hz = 0
+
+[voices]
+ay0_a = "strings"
+ay0_b = "strings"
+ay0_c = "strings"
+ay1_a = "strings"
+ay1_b = "strings"
+ay1_c = "strings"
+
+[patch.strings]
+type = "sample"
+zones = ["samples/strings_e2.wav", "samples/strings_e3.wav", "samples/strings_e4.wav", "samples/strings_e5.wav"]

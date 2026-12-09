@@ -1,0 +1,16 @@
+
+ladder_unit = 0
+lpf_hz = 0
+
+[voices]
+ay0_a = "saw"
+ay0_b = "saw"
+ay0_c = "saw"
+ay1_a = "saw"
+ay1_b = "saw"
+ay1_c = "saw"
+
+[patch.saw]
+type = "wave"
+shape = "saw"
+cutoff = 16

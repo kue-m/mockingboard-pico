@@ -1,0 +1,123 @@
+# Iowa MIS recordings (https://theremin.music.uiowa.edu/MIS.html) are "freely available ... and may be downloaded
+# and used for any projects, without restrictions". The organ is VSCO-2 Community Edition
+# (https://github.com/sgossner/VSCO-2-CE, CC0), sampled by Simon Dalzell of Ivy Audio, redistribution granted by
+# Versilian Studios. Rebuild with
+#   python3 tools/samples/prepare.py tools/samples/sources.toml <download dir> firmware/packs/samples --fetch
+
+# onset_share skips the pipe's chiff, which clicks once boosted. steady_loop avoids the room's wobble in a looped slice.
+# Below A3 every pipe has a weak fundamental and sounds off-pitch, so A3 is the lowest zone.
+[group.organ]
+onset_share = 0.25
+steady_loop = true
+
+[[zone]]
+out = "brass_e2.wav"
+source = "Tuba.mf.C2B2.aiff"
+url = "https://theremin.music.uiowa.edu/sound files/MIS/Brass/tuba/Tuba.mf.C2B2.aiff"
+note = 40
+group = "brass"
+
+[[zone]]
+out = "brass_e3.wav"
+source = "TenorTrombone.mf.C3B3.aiff"
+url = "https://theremin.music.uiowa.edu/sound files/MIS/Brass/tenortrombone/TenorTrombone.mf.C3B3.aiff"
+note = 52
+group = "brass"
+
+[[zone]]
+out = "brass_e4.wav"
+source = "Trumpet.vib.mf.C4B4.aiff"
+url = "https://theremin.music.uiowa.edu/sound files/MIS/Brass/Bbtrumpet/Trumpet.vib.mf.C4B4.aiff"
+note = 64
+group = "brass"
+
+[[zone]]
+out = "brass_e5.wav"
+source = "Trumpet.vib.mf.C5B5.aiff"
+url = "https://theremin.music.uiowa.edu/sound files/MIS/Brass/Bbtrumpet/Trumpet.vib.mf.C5B5.aiff"
+note = 76
+group = "brass"
+
+[[zone]]
+out = "strings_e2.wav"
+source = "Cello.arco.mf.sulC.C2Ab2.aiff"
+url = "https://theremin.music.uiowa.edu/sound files/MIS/Strings/cello/Cello.arco.mf.sulC.C2Ab2.aiff"
+note = 40
+group = "strings"
+
+[[zone]]
+out = "strings_e3.wav"
+source = "Cello.arco.mf.sulG.B2A3.aiff"
+url = "https://theremin.music.uiowa.edu/sound files/MIS/Strings/cello/Cello.arco.mf.sulG.B2A3.aiff"
+note = 52
+group = "strings"
+
+[[zone]]
+out = "strings_e4.wav"
+source = "Violin.arco.mf.sulG.B3B4.aiff"
+url = "https://theremin.music.uiowa.edu/sound files/MIS/Strings/violin/Violin.arco.mf.sulG.B3B4.aiff"
+note = 64
+group = "strings"
+
+[[zone]]
+out = "strings_e5.wav"
+source = "Violin.arco.mf.sulE.E5B5.aiff"
+url = "https://theremin.music.uiowa.edu/sound files/MIS/Strings/violin/Violin.arco.mf.sulE.E5B5.aiff"
+note = 76
+group = "strings"
+
+[[zone]]
+out = "woodwind_e2.wav"
+source = "BassClarinet.mf.Db2Bb2.aiff"
+url = "https://theremin.music.uiowa.edu/sound files/MIS/Woodwinds/bassclarinet/BassClarinet.mf.Db2Bb2.aiff"
+note = 40
+group = "woodwind"
+
+[[zone]]
+out = "woodwind_e3.wav"
+source = "BassClarinet.mf.B2Bb3.aiff"
+url = "https://theremin.music.uiowa.edu/sound files/MIS/Woodwinds/bassclarinet/BassClarinet.mf.B2Bb3.aiff"
+note = 52
+group = "woodwind"
+
+[[zone]]
+out = "woodwind_a3.wav"
+source = "BbClar.mf.D3B3.aiff"
+url = "https://theremin.music.uiowa.edu/sound files/MIS/Woodwinds/Bbclarinet/BbClar.mf.D3B3.aiff"
+note = 57
+group = "woodwind"
+
+[[zone]]
+out = "woodwind_g4.wav"
+source = "BbClar.mf.C4B4.aiff"
+url = "https://theremin.music.uiowa.edu/sound files/MIS/Woodwinds/Bbclarinet/BbClar.mf.C4B4.aiff"
+note = 67
+group = "woodwind"
+
+[[zone]]
+out = "organ_a3.wav"
+source = "Rode_Man3Open_22.wav"
+url = "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/master/Keys/Organ/Loud/Rode_Man3Open_22.wav"
+note = 57
+group = "organ"
+
+[[zone]]
+out = "organ_ds4.wav"
+source = "Rode_Man3Open_28.wav"
+url = "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/master/Keys/Organ/Loud/Rode_Man3Open_28.wav"
+note = 63
+group = "organ"
+
+[[zone]]
+out = "organ_a4.wav"
+source = "Rode_Man3Open_34.wav"
+url = "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/master/Keys/Organ/Loud/Rode_Man3Open_34.wav"
+note = 69
+group = "organ"
+
+[[zone]]
+out = "organ_ds5.wav"
+source = "Rode_Man3Open_40.wav"
+url = "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/master/Keys/Organ/Loud/Rode_Man3Open_40.wav"
+note = 75
+group = "organ"

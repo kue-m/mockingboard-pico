@@ -1,0 +1,15 @@
+
+ladder_unit = 0
+lpf_hz = 0
+
+[voices]
+ay0_a = "woodwind"
+ay0_b = "woodwind"
+ay0_c = "woodwind"
+ay1_a = "woodwind"
+ay1_b = "woodwind"
+ay1_c = "woodwind"
+
+[patch.woodwind]
+type = "sample"
+zones = ["samples/woodwind_e2.wav", "samples/woodwind_e3.wav", "samples/woodwind_a3.wav", "samples/woodwind_g4.wav"]

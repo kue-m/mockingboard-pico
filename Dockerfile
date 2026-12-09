@@ -10,6 +10,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         cmake \
         git \
         python3 \
+        python3-numpy \
         gcc-arm-none-eabi \
         libnewlib-arm-none-eabi \
         libstdc++-arm-none-eabi-newlib \
@@ -48,7 +49,7 @@ RUN git config --global --add safe.directory /src
 
 RUN make clean && make test && make prod \
     && mkdir -p /artifacts \
-    && cp dist/mockingboard_pico.uf2 /artifacts/
+    && cp dist/mockingboard-pico.uf2 /artifacts/
 
 # `docker build -o dist .` exports the contents of this final stage to ./dist.
 FROM scratch AS export

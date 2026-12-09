@@ -1,0 +1,25 @@
+
+ladder_unit = 0
+lpf_hz = 14000
+
+[voices]
+ay0_a = "pulse_25"
+ay0_b = "pulse_12"
+ay0_c = "triangle"
+ay1_a = "pulse_25"
+ay1_b = "pulse_12"
+ay1_c = "triangle"
+
+[patch.pulse_25]
+type = "wave"
+shape = "pulse"
+duty = 0.25
+
+[patch.pulse_12]
+type = "wave"
+shape = "pulse"
+duty = 0.125
+
+[patch.triangle]
+type = "wave"
+shape = "2a03_triangle"
